@@ -114,22 +114,14 @@ if (registroForm) {
             const senhaGerada = gerarCredencial(8);
 
             await setDoc(doc(db, "usuarios", user.uid), {
-                nomeCompleto: nome, 
-                telefone: telefone, 
-                cpf: cpfLimpo, 
-                dataNascimento: nascimento,
-                email: email, 
-                downloadUrl: "", 
-                
-                // NOVO FORMATO: Array de objetos permitindo múltiplos logins
-                acessosCloud: [
-                    {
-                        user: cpfLimpo,
-                        pass: senhaGerada
-                    }
-                ],
-                
-                statusAtivo: true, 
+                nomeCompleto: nome,
+                telefone: telefone,
+                cpf: cpfLimpo,
+                email: email,
+                rdpUser: cpfLimpo,
+                rdpPass: senhaGerada,
+                ipServidor: "",
+                statusAtivo: true,
                 criadoEm: new Date().toISOString()
             });
 
