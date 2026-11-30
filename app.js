@@ -264,5 +264,46 @@ if (window.location.pathname.includes("dashboard")) {
     window.logout = () => {
         signOut(auth).then(() => window.location.href = "index.html");
     };
+
+	window.abrirCoreCloud = async () => {
+        const user = auth.currentUser;
+        if (!user) {
+            alert("Sessão expirada. Faça login novamente.");
+            window.location.href = "index.html";
+            return;
+        }
+
+        const btnMenu = document.getElementById('menu-acesso');
+        const textoOriginal = btnMenu.innerText;
+        btnMenu.innerText = "Conectando...";
+
+        // Abre a aba antes do fetch para o navegador não bloquear como pop-up
+        const novaAba = window.open("", "_blank");
+
+        try {
+            const idToken = await user.getIdToken();
+            const resp = await fetch("https://auth.corenexa.com.br/acessar-nuvem", {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${idToken}`,
+                    "Content-Type": "application/json"
+                }
+            });
+
+            const data = await resp.json();
+
+            if (resp.ok && data.url) {
+                novaAba.location.href = data.url;
+            } else {
+                novaAba.close();
+                alert(data.error || "Não foi possível conectar ao servidor.");
+            }
+        } catch (err) {
+            novaAba.close();
+            alert("Erro ao comunicar com o servidor de autenticação.");
+        } finally {
+            btnMenu.innerText = textoOriginal;
+        }
+    };
 }
 
