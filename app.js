@@ -1,15 +1,18 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+import {
+    getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+    sendPasswordResetEmail, onAuthStateChanged, signOut,
+    setPersistence, browserSessionPersistence
+} from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
-// COLOQUE SUAS CHAVES DO FIREBASE AQUI
 const firebaseConfig = {
-        apiKey: "AIzaSyC6fo9PVQ5nYjXRezXCo_kgC5DcbL5o8o4",
-		authDomain: "corenexa-9d938.firebaseapp.com",
-		projectId: "corenexa-9d938",
-		storageBucket: "corenexa-9d938.firebasestorage.app",
-		messagingSenderId: "342666577648",
-		appId: "1:342666577648:web:775809b2f0bcac02f1a435"
+    apiKey: "AIzaSyC6fo9PVQ5nYjXRezXCo_kgC5DcbL5o8o4",
+    authDomain: "corenexa-9d938.firebaseapp.com",
+    projectId: "corenexa-9d938",
+    storageBucket: "corenexa-9d938.firebasestorage.app",
+    messagingSenderId: "342666577648",
+    appId: "1:342666577648:web:775809b2f0bcac02f1a435"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -20,19 +23,17 @@ const db = getFirestore(app);
 // MÁSCARAS E UTILITÁRIOS
 // ==========================================
 const aplicarMascaraCpf = (inputElement, isCampoMisto = false) => {
-    if(!inputElement) return;
-    
+    if (!inputElement) return;
+
     inputElement.addEventListener('input', (e) => {
         let valor = e.target.value;
 
-        // Se for o campo de login (misto) e o usuário digitar qualquer letra, deixa livre para o e-mail
         if (isCampoMisto && /[a-zA-Z]/.test(valor)) {
-            return; 
+            return;
         }
 
-        // Se não tiver letras (ou não for campo misto), aplica a máscara de CPF
-        if (!valor.includes('@')) { 
-            valor = valor.replace(/\D/g, ""); // Remove o que não é número
+        if (!valor.includes('@')) {
+            valor = valor.replace(/\D/g, "");
             valor = valor.replace(/(\d{3})(\d)/, "$1.$2");
             valor = valor.replace(/(\d{3})(\d)/, "$1.$2");
             valor = valor.replace(/(\d{3})(\d{1,2})$/, "$1-$2");
@@ -55,13 +56,13 @@ const gerarCredencial = (tamanho) => {
 // ==========================================
 const loginForm = document.getElementById('loginForm');
 if (loginForm) {
-    // Passamos 'true' no segundo parâmetro para avisar que este campo aceita e-mail
-    aplicarMascaraCpf(document.getElementById('identificador'), true); 
+    aplicarMascaraCpf(document.getElementById('identificador'), true);
 
     loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = loginForm.querySelector('button');
-        btn.innerText = "Aguarde..."; btn.disabled = true;
+        btn.innerText = "Aguarde...";
+        btn.disabled = true;
 
         let identificador = document.getElementById('identificador').value.trim();
         const senha = document.getElementById('senha').value;
@@ -77,10 +78,12 @@ if (loginForm) {
                     throw new Error("cpf-nao-encontrado");
                 }
             }
+            await setPersistence(auth, browserSessionPersistence);
             await signInWithEmailAndPassword(auth, emailParaLogin, senha);
             window.location.href = "dashboard.html";
         } catch (error) {
-            btn.innerText = "Entrar"; btn.disabled = false;
+            btn.innerText = "Entrar";
+            btn.disabled = false;
             alert("Dados incorretos. Verifique as suas credenciais.");
         }
     });
@@ -96,21 +99,18 @@ if (registroForm) {
     registroForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = registroForm.querySelector('button');
-        btn.innerText = "Criando conta..."; btn.disabled = true;
+        btn.innerText = "Criando conta...";
+        btn.disabled = true;
 
         const nome = document.getElementById('nome').value;
         const telefone = document.getElementById('telefone').value;
-        // Captura o CPF e remove todos os pontos e traços
         const cpfLimpo = document.getElementById('cpf').value.replace(/\D/g, '');
-        const nascimento = document.getElementById('nascimento').value;
         const email = document.getElementById('email').value;
         const senha = document.getElementById('senha').value;
 
         try {
             const userCredential = await createUserWithEmailAndPassword(auth, email, senha);
             const user = userCredential.user;
-
-            // Gera apenas a senha da aplicação de forma aleatória
             const senhaGerada = gerarCredencial(8);
 
             await setDoc(doc(db, "usuarios", user.uid), {
@@ -130,7 +130,8 @@ if (registroForm) {
             alert("Conta criada com sucesso!");
             window.location.href = "index.html";
         } catch (error) {
-            btn.innerText = "Criar Conta"; btn.disabled = false;
+            btn.innerText = "Criar Conta";
+            btn.disabled = false;
             alert("Erro ao criar conta. " + (error.code === 'auth/email-already-in-use' ? "E-mail já em uso." : error.message));
         }
     });
@@ -145,14 +146,16 @@ if (recuperarForm) {
         e.preventDefault();
         const email = document.getElementById('email').value;
         const btn = recuperarForm.querySelector('button');
-        btn.innerText = "Enviando..."; btn.disabled = true;
+        btn.innerText = "Enviando...";
+        btn.disabled = true;
 
         try {
             await sendPasswordResetEmail(auth, email);
             recuperarForm.style.display = 'none';
             document.getElementById('mensagemSucesso').style.display = 'block';
         } catch (error) {
-            btn.innerText = "Enviar Link"; btn.disabled = false;
+            btn.innerText = "Enviar Link";
+            btn.disabled = false;
             alert("Erro ao enviar. Verifique se o e-mail está correto.");
         }
     });
@@ -162,15 +165,15 @@ if (recuperarForm) {
 // LÓGICA DO DASHBOARD (dashboard.html)
 // ==========================================
 if (window.location.pathname.includes("dashboard")) {
-    
-    // Função auxiliar para colocar os pontos e traço no CPF apenas para exibição visual
+    let cacheUsuariosAdmin = [];
+
     const formatarCpfParaExibicao = (cpf) => {
         if (!cpf) return 'Aguardando liberação...';
-        let v = cpf.replace(/\D/g, ""); // Garante que só existam números
+        let v = cpf.replace(/\D/g, "");
         if (v.length === 11) {
             return v.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
         }
-        return cpf; // Caso não seja um CPF padrão de 11 dígitos, mostra o texto puro
+        return cpf;
     };
 
     onAuthStateChanged(auth, async (user) => {
@@ -178,66 +181,15 @@ if (window.location.pathname.includes("dashboard")) {
             const docSnap = await getDoc(doc(db, "usuarios", user.uid));
             if (docSnap.exists()) {
                 const dados = docSnap.data();
-                
-                // 1. Preenche a aba "Dados Cadastrais"
+
                 document.getElementById('lbl-nome').innerText = dados.nomeCompleto || '-';
                 document.getElementById('lbl-cpf').innerText = formatarCpfParaExibicao(dados.cpf);
                 document.getElementById('lbl-email').innerText = dados.email || '-';
-                
-                // 2. Preenche a aba "Acesso Core Cloud" (Dinâmico para múltiplos acessos)
-                const containerAcessos = document.getElementById('container-acessos');
-                if (containerAcessos) {
-                    containerAcessos.innerHTML = ''; // Limpa o container antes de renderizar
 
-                    // Verifica se o usuário possui o array "acessosCloud" no Firestore
-                    if (dados.acessosCloud && Array.isArray(dados.acessosCloud) && dados.acessosCloud.length > 0) {
-                        
-                        // Itera sobre a lista gerando um cartão para cada acesso
-                        dados.acessosCloud.forEach((acesso, index) => {
-                            const card = document.createElement('div');
-                            card.className = 'dash-card';
-                            card.style.marginBottom = '20px'; // Espaçamento entre os cartões
-                            
-                            card.innerHTML = `
-                                <h3>Credenciais de Integração - Acesso 0${index + 1}</h3>
-                                <div class="info-row"><div class="info-label">Usuário:</div><div class="info-value">${acesso.user}</div></div>
-                                <div class="info-row"><div class="info-label">Senha:</div><div class="info-value">${acesso.pass}</div></div>
-                            `;
-                            containerAcessos.appendChild(card);
-                        });
-
-                    } 
-                    // Fallback de segurança (Legado): Se não tiver o array, exibe os campos antigos
-                    else if (dados.coreUser) {
-                        const card = document.createElement('div');
-                        card.className = 'dash-card';
-                        card.innerHTML = `
-                            <h3>Credenciais de Integração</h3>
-                            <div class="info-row"><div class="info-label">Usuário:</div><div class="info-value">${formatarCpfParaExibicao(dados.coreUser)}</div></div>
-                            <div class="info-row"><div class="info-label">Senha:</div><div class="info-value">${dados.corePassword || 'Aguardando liberação...'}</div></div>
-                        `;
-                        containerAcessos.appendChild(card);
-                    } 
-                    // Caso o usuário não tenha absolutamente nenhum acesso configurado
-                    else {
-                        containerAcessos.innerHTML = `
-                            <div class="dash-card">
-                                <h3>Nenhum acesso liberado</h3>
-                                <p>Sua conta ainda está aguardando o provisionamento do ambiente.</p>
-                            </div>
-                        `;
-                    }
-                }
-                
-                // 3. Preenche a aba de Download
-                const btnDownload = document.getElementById('btnDownload');
-                if (btnDownload) {
-                    btnDownload.href = dados.downloadUrl || "#";
-                    if (!dados.downloadUrl) {
-                        btnDownload.innerText = "Instalador Indisponível";
-                        btnDownload.style.background = "#94a3b8";
-                        btnDownload.style.pointerEvents = "none";
-                    }
+                if (dados.isAdmin === true) {
+                    const menuAdmin = document.getElementById('menu-admin');
+                    if (menuAdmin) menuAdmin.style.display = 'block';
+                    carregarUsuariosAdmin();
                 }
             }
         } else {
@@ -245,7 +197,6 @@ if (window.location.pathname.includes("dashboard")) {
         }
     });
 
-    // Funções globais para alternar os menus laterais
     window.switchMenu = (menuId) => {
         document.querySelectorAll('.main-content section').forEach(sec => sec.classList.remove('active'));
         document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
@@ -257,7 +208,7 @@ if (window.location.pathname.includes("dashboard")) {
         signOut(auth).then(() => window.location.href = "index.html");
     };
 
-	window.abrirCoreCloud = async () => {
+    window.abrirCoreCloud = async () => {
         const user = auth.currentUser;
         if (!user) {
             alert("Sessão expirada. Faça login novamente.");
@@ -269,7 +220,6 @@ if (window.location.pathname.includes("dashboard")) {
         const textoOriginal = btnMenu.innerText;
         btnMenu.innerText = "Conectando...";
 
-        // Abre a aba antes do fetch para o navegador não bloquear como pop-up
         const novaAba = window.open("", "_blank");
 
         try {
@@ -297,5 +247,160 @@ if (window.location.pathname.includes("dashboard")) {
             btnMenu.innerText = textoOriginal;
         }
     };
-}
 
+    // ==========================================
+    // PAINEL ADMINISTRATIVO
+    // ==========================================
+    window.carregarUsuariosAdmin = async () => {
+        const user = auth.currentUser;
+        const tbody = document.getElementById('tbody-admin-usuarios');
+        if (!user || !tbody) return;
+
+        tbody.innerHTML = '<tr><td colspan="5">Carregando...</td></tr>';
+
+        try {
+            const idToken = await user.getIdToken(true);
+            const resp = await fetch("https://auth.corenexa.com.br/admin/usuarios", {
+                headers: { "Authorization": `Bearer ${idToken}` }
+            });
+            const data = await resp.json();
+
+            if (!resp.ok) {
+                tbody.innerHTML = `<tr><td colspan="5">${data.error || "Sem permissão."}</td></tr>`;
+                return;
+            }
+
+            cacheUsuariosAdmin = data.usuarios || [];
+            renderizarTabelaAdmin(cacheUsuariosAdmin);
+        } catch (err) {
+            tbody.innerHTML = '<tr><td colspan="5">Erro ao conectar na API administrativa.</td></tr>';
+        }
+    };
+
+    function renderizarTabelaAdmin(lista) {
+        const tbody = document.getElementById('tbody-admin-usuarios');
+        tbody.innerHTML = '';
+
+        if (lista.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5">Nenhum usuário encontrado.</td></tr>';
+            return;
+        }
+
+        lista.forEach((u) => {
+            const tr = document.createElement('tr');
+
+            const tdCliente = document.createElement('td');
+            const strong = document.createElement('strong');
+            strong.textContent = u.nomeCompleto || '-';
+            const small = document.createElement('small');
+            small.style.display = 'block';
+            small.style.color = '#64748b';
+            small.textContent = u.email;
+            tdCliente.append(strong, small);
+
+            const tdGrupo = document.createElement('td');
+            tdGrupo.textContent = `${u.grupo || 'Sem grupo'} (${u.ipServidor || 'Padrão'})`;
+
+            const tdRdp = document.createElement('td');
+            tdRdp.textContent = u.rdpUser || 'Não associado';
+
+            const tdStatus = document.createElement('td');
+            const badge = document.createElement('span');
+            badge.className = u.statusAtivo ? 'badge-ativo' : 'badge-inativo';
+            badge.textContent = u.statusAtivo ? 'Ativo' : 'Inativo';
+            tdStatus.appendChild(badge);
+            if (u.isAdmin) {
+                const badgeAdm = document.createElement('span');
+                badgeAdm.className = 'badge-admin';
+                badgeAdm.textContent = 'Admin';
+                tdStatus.appendChild(badgeAdm);
+            }
+
+            const tdAcao = document.createElement('td');
+            const btn = document.createElement('button');
+            btn.className = 'btn-admin-sm';
+            btn.textContent = 'Editar';
+            btn.onclick = () => abrirModalAdmin(u);
+            tdAcao.appendChild(btn);
+
+            tr.append(tdCliente, tdGrupo, tdRdp, tdStatus, tdAcao);
+            tbody.appendChild(tr);
+        });
+    }
+
+    const inputBusca = document.getElementById('busca-admin');
+    if (inputBusca) {
+        inputBusca.addEventListener('input', (e) => {
+            const termo = e.target.value.toLowerCase();
+            const filtrados = cacheUsuariosAdmin.filter((u) =>
+                (u.nomeCompleto || '').toLowerCase().includes(termo) ||
+                (u.email || '').toLowerCase().includes(termo) ||
+                (u.grupo || '').toLowerCase().includes(termo) ||
+                (u.rdpUser || '').toLowerCase().includes(termo)
+            );
+            renderizarTabelaAdmin(filtrados);
+        });
+    }
+
+    function abrirModalAdmin(u) {
+        document.getElementById('modal-titulo').textContent = `Editar: ${u.nomeCompleto || u.email}`;
+        document.getElementById('edit-uid').value = u.uid;
+        document.getElementById('edit-grupo').value = u.grupo || '';
+        document.getElementById('edit-ip').value = u.ipServidor || '';
+        document.getElementById('edit-rdp-user').value = u.rdpUser || '';
+        document.getElementById('edit-rdp-pass').value = u.rdpPass || '';
+        document.getElementById('edit-remote-app').value = u.remoteApp || '';
+        document.getElementById('edit-ativo').checked = u.statusAtivo;
+        document.getElementById('edit-admin').checked = u.isAdmin;
+        document.getElementById('modal-admin').style.display = 'flex';
+    }
+
+    window.fecharModalAdmin = () => {
+        document.getElementById('modal-admin').style.display = 'none';
+    };
+
+    window.salvarUsuarioAdmin = async () => {
+        const user = auth.currentUser;
+        if (!user) return;
+
+        const btn = document.getElementById('btn-salvar-admin');
+        btn.disabled = true;
+        btn.textContent = 'Salvando...';
+
+        const uid = document.getElementById('edit-uid').value;
+        const payload = {
+            grupo: document.getElementById('edit-grupo').value,
+            ipServidor: document.getElementById('edit-ip').value,
+            rdpUser: document.getElementById('edit-rdp-user').value,
+            rdpPass: document.getElementById('edit-rdp-pass').value,
+            remoteApp: document.getElementById('edit-remote-app').value,
+            statusAtivo: document.getElementById('edit-ativo').checked,
+            isAdmin: document.getElementById('edit-admin').checked
+        };
+
+        try {
+            const idToken = await user.getIdToken(true);
+            const resp = await fetch(`https://auth.corenexa.com.br/admin/usuarios/${uid}`, {
+                method: "PUT",
+                headers: {
+                    "Authorization": `Bearer ${idToken}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (resp.ok) {
+                fecharModalAdmin();
+                carregarUsuariosAdmin();
+            } else {
+                const err = await resp.json();
+                alert(err.error || "Erro ao salvar alterações.");
+            }
+        } catch (err) {
+            alert("Erro de comunicação com o servidor.");
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Salvar Alterações';
+        }
+    };
+}
