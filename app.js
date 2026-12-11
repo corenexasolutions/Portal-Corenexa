@@ -317,11 +317,20 @@ if (window.location.pathname.includes("dashboard")) {
             }
 
             const tdAcao = document.createElement('td');
-            const btn = document.createElement('button');
-            btn.className = 'btn-admin-sm';
-            btn.textContent = 'Editar';
-            btn.onclick = () => abrirModalAdmin(u);
-            tdAcao.appendChild(btn);
+            tdAcao.style.display = 'flex';
+            tdAcao.style.gap = '6px';
+
+            const btnEditar = document.createElement('button');
+            btnEditar.className = 'btn-admin-sm';
+            btnEditar.textContent = 'Editar';
+            btnEditar.onclick = () => abrirModalAdmin(u);
+
+            const btnExcluir = document.createElement('button');
+            btnExcluir.className = 'btn-danger-sm';
+            btnExcluir.textContent = 'Excluir';
+            btnExcluir.onclick = () => excluirUsuarioAdmin(u);
+
+            tdAcao.append(btnEditar, btnExcluir);
 
             tr.append(tdCliente, tdGrupo, tdRdp, tdStatus, tdAcao);
             tbody.appendChild(tr);
@@ -403,4 +412,33 @@ if (window.location.pathname.includes("dashboard")) {
             btn.textContent = 'Salvar Alterações';
         }
     };
+
+    window.excluirUsuarioAdmin = async (u) => {
+        const user = auth.currentUser;
+        if (!user) return;
+
+        const confirmou = confirm(
+            `Tem certeza que deseja excluir permanentemente a conta de "${u.nomeCompleto || u.email}"?\n\nIsso apagará o login e todos os dados no Firebase.`
+        );
+        if (!confirmou) return;
+
+        try {
+            const idToken = await user.getIdToken(true);
+            const resp = await fetch(`https://auth.corenexa.com.br/admin/usuarios/${u.uid}`, {
+                method: "DELETE",
+                headers: { "Authorization": `Bearer ${idToken}` }
+            });
+
+            const data = await resp.json();
+
+            if (resp.ok) {
+                carregarUsuariosAdmin();
+            } else {
+                alert(data.error || "Erro ao excluir usuário.");
+            }
+        } catch (err) {
+            alert("Erro de comunicação com o servidor.");
+        }
+    };
+    
 }
