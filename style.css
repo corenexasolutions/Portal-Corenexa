@@ -106,3 +106,6 @@ body { background-color: var(--fundo); color: var(--escuro); }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 25px; }
 .info-label { width: 150px; font-weight: 600; color: #555; font-size: 14px; }
 .info-value { color: var(--escuro); font-size: 15px; }
+.btn-danger-sm { background: #ef4444; color: white; border: none; border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer; font-weight: 600; }
+.btn-danger-sm:hover { background: #dc2626; }
+
